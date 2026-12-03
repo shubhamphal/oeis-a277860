@@ -1,0 +1,1071 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Fp}{\mathbb{F}_p}
+\newcommand{\Zp}{\Z_{(p)}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cJ}{\mathcal{J}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\fL}{\mathfrak{L}}
+\newcommand{\rmRe}{\mathrm{Re}}
+\newcommand{\rmIm}{\mathrm{Im}}
+\newcommand{\rmgm}{\mathrm{gm}}
+\newcommand{\rmsl}{\mathrm{sl}}
+\newcommand{\rmev}{\mathrm{ev}}
+\newcommand{\rmreg}{\mathrm{reg}}
+\newcommand{\rmsing}{\mathrm{sing}}
+\newcommand{\legp}{\genfrac{(}{)}{}{}{p}{3}}
+\newcommand{\leandecl}[2]{{\def\_{\textunderscore\allowbreak}\texttt{#1}} (\texttt{\#L#2})}
+\newcommand{\leanid}[1]{{\def\_{\textunderscore\allowbreak}\texttt{#1}}}
+
+\title[Zhi-Wei Sun's Supercongruence Conjectures for OEIS A277860]{Unconditional Proof of Zhi-Wei Sun's Supercongruence Conjectures for OEIS A277860}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11A07; Secondary 11B65, 11B68, 33C20}
+\keywords{Supercongruences, central binomial coefficients, Bernoulli polynomials, Legendre symbol, finite polylogarithms, Wilf--Zeilberger telescoping, Morita p-adic Gamma function, Dwork-type congruences, OEIS A277860}
+
+\begin{document}
+
+\begin{abstract}
+For each integer $k \ge 0$, set $t(k) = \binom{4k}{2k+1}\binom{2k}{k}$. On
+November~2, 2016, Zhi-Wei Sun introduced the integer sequence
+$a(n) = \sum_{k=0}^{n-1} t(k)\,48^{n-1-k}$ as entry A277860 of the On-Line
+Encyclopedia of Integer Sequences and conjectured two $p$-adic supercongruences
+involving the normalized partial sums $S(m) = \sum_{k=0}^{m-1} t(k)/48^k$, the
+Legendre symbol $(p/3)$, and the Bernoulli polynomial value $B_{p-2}(1/3)$:
+first, that for every prime $p > 3$ and every integer $n \ge 1$,
+\[
+  \frac{\bigl(S(pn) - (p/3)\,S(n)\bigr)\,48^n}{(pn)^2\binom{4n}{2n}\binom{2n}{n}}
+  \equiv \frac{5}{3}\,B_{p-2}\left(\frac{1}{3}\right) \pmod{p},
+\]
+and second, that for every prime $p > 3$,
+\[
+  a(p) \equiv \frac{5}{12}\,p^2 B_{p-2}\left(\frac{1}{3}\right) \pmod{p^3}.
+\]
+The same assertions appear as Conjecture~17 in Sun's 2019 survey of open
+congruences and as open equation~(1.3) of Wang and Sun (2022), who proved the
+modulus-$p^2$ congruence $S(p) \equiv 0 \pmod{p^2}$. We prove both conjectures
+unconditionally for all primes $p > 3$ and all integers $n \ge 1$, including
+indices $n$ divisible by arbitrary powers of $p$. The modulus-$p^3$ evaluation
+at $n = 1$ combines a rational Wilf--Zeilberger decomposition of $S(n)$ with a
+closed system of cyclotomic harmonic sums determined via finite polylogarithms
+over $\Q(\sqrt{-3})$. The all-$n$ congruence embeds $S(m)$ into a one-parameter
+hypergeometric family, constructs a purely rational Morita $p$-adic Gamma and
+Teichmueller contraction in a three-jet power-series algebra of controlled
+$p$-adic slope, cancels the simple pole along $1 + y + 2x = 0$, eliminates the
+linear operator remainder via deformed Zeilberger evaluations at odd prime
+powers and $p$-adic linear independence, and calibrates the constant term
+against the modulus-$p^3$ base case. All definitions and theorems are
+mechanically verified in Lean~4 with Mathlib from the standard kernel axioms
+alone.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and main theorem}\label{subsec:main}
+
+Supercongruences connecting truncated hypergeometric and binomial series to
+Bernoulli numbers, Bernoulli polynomials, and Dirichlet characters lie at the
+intersection of enumerative combinatorics and $p$-adic analysis; see
+Dwork~\cite{Dwork1969}, Z.-H.~Sun~\cite{ZHSun2000,ZHSun2014},
+Zhi-Wei Sun~\cite{ZWSun2011,ZWSun2019}, Mattarei and
+Tauraso~\cite{MattareiTauraso2013}, and Guo and Zudilin~\cite{GuoZudilin2019}.
+Throughout this paper, for a prime $p$, an integer $e \ge 0$, and $x, y \in \Q$,
+we write $x \equiv y \pmod{p^e}$ to mean that $x - y = p^e u / v$ for some
+$u, v \in \Z$ with $p \nmid v$; equivalently, $x - y \in p^e \Zp$, where
+$\Zp = \{u/v \in \Q : u, v \in \Z,\ p \nmid v\}$ is the localization of $\Z$ at
+$(p)$. We denote by $B_m(X) \in \Q[X]$ the $m$-th Bernoulli polynomial, defined
+by $z e^{Xz}/(e^z - 1) = \sum_{m \ge 0} B_m(X) z^m / (1)_m$ with rising
+factorial $(c)_m = \prod_{j=0}^{m-1}(c + j)$, and by $(p/3) \in \{-1, 0, 1\}$
+the Legendre symbol modulo~$3$, equal for primes $p > 3$ to $+1$ if
+$p \equiv 1 \pmod{3}$ and $-1$ if $p \equiv 2 \pmod{3}$.
+
+For each integer $k \ge 0$, define the binomial product
+\[
+  t(k) = \binom{4k}{2k+1}\binom{2k}{k}
+       = \frac{2k}{2k+1}\binom{4k}{2k}\binom{2k}{k},
+\]
+so $t(0) = 0$, $t(1) = 8$, $t(2) = 336$, and $t(3) = 15840$. For integers
+$n, m \ge 0$, define the integer sequence and normalized rational partial sums
+\[
+  a(n) = \sum_{k=0}^{n-1} t(k)\,48^{n-1-k}, \qquad
+  S(m) = \sum_{k=0}^{m-1} \frac{t(k)}{48^k},
+\]
+so that $a(n) = 48^{n-1} S(n)$ for every $n \ge 1$. In entry A277860 of the
+On-Line Encyclopedia of Integer Sequences~\cite{ZWSunA277860} (proposed
+November~2, 2016; revision~19, November~5, 2025, with offset~$1$), Zhi-Wei Sun
+introduced $a(n)$, whose initial terms for $n = 1, 2, 3, 4, 5$ are
+$0, 8, 720, 50400, 3220000$. Writing
+\[
+  u(0, k) = \frac{(1/4)_k (3/4)_k}{(1)_k^2}\left(\frac{4}{3}\right)^k
+          = \frac{\binom{4k}{2k}\binom{2k}{k}}{48^k},
+\]
+the summand takes the non-Clausen hypergeometric form
+$t(k)/48^k = \frac{2k}{2k+1}\,u(0, k)$ at argument $z = 4/3$.
+
+In~\cite{ZWSunA277860}, in Conjecture~17 of~\cite{ZWSun2019} (compare
+Conjecture~A48 of \texttt{arXiv:0911.5665}), and in open equation~(1.3) of Wang
+and Sun~\cite{WangSun2022}, Zhi-Wei Sun conjectured both a Dwork-type all-$n$
+supercongruence relating $S(pn) - (p/3)\,S(n)$ to $B_{p-2}(1/3)$ modulo $p$ and
+its prime-index consequence for $a(p)$ modulo $p^3$. Wang and
+Sun~\cite[Theorem~1.1]{WangSun2022} established the modulus-$p^2$ congruence
+$S(p) \equiv 0 \pmod{p^2}$ for all primes $p > 3$ together with a $q$-analogue,
+leaving both the exact $p^2$-coefficient $\frac{5}{12} B_{p-2}(1/3)$ modulo
+$p^3$ and the Dwork-type congruence for general $n \ge 1$ open. At $p = 5$, for
+instance, $B_3(X) = X^3 - \frac{3}{2} X^2 + \frac{1}{2} X$ gives
+$B_3(1/3) = 1/27$, and
+\[
+  S(5) = \frac{3220000}{48^4} = \frac{100625}{165888}, \qquad
+  S(5) - \frac{5}{12}\cdot 5^2 \cdot \frac{1}{27}
+       = 5^3 \cdot \frac{293}{165888} \equiv 0 \pmod{5^3},
+\]
+while $a(5) - \frac{5}{12}\cdot 5^2 \cdot \frac{1}{27}
+= 5^3 \cdot \frac{8346239}{324} \equiv 0 \pmod{5^3}$.
+
+Our main result proves both conjectures unconditionally in full generality.
+
+\begin{theorem}[Supercongruences for OEIS A277860]\label{thm:main}
+The following congruences hold:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item For every prime $p > 3$ and every integer $n \ge 1$,
+  \[
+    \frac{\bigl(S(pn) - \legp S(n)\bigr)\,48^n}
+         {(pn)^2 \binom{4n}{2n}\binom{2n}{n}}
+    \equiv \frac{5}{3}\,B_{p-2}\left(\frac{1}{3}\right) \pmod{p}.
+  \]
+\item For every prime $p > 3$,
+  \[
+    a(p) \equiv \frac{5}{12}\,p^2 B_{p-2}\left(\frac{1}{3}\right) \pmod{p^3}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+Part~(i) imposes no coprimality condition on $p$ and $n$: whenever
+$p^{e_n} \parallel n$ and $p^{e_u} \parallel \binom{4n}{2n}\binom{2n}{n}$ (with
+$e_u \ge 0$ governed by Kummer's carry count), it yields
+\[
+  S(pn) - \legp S(n)
+  \equiv \frac{5}{3}\,B_{p-2}\left(\frac{1}{3}\right)
+         \frac{(pn)^2 \binom{4n}{2n}\binom{2n}{n}}{48^n}
+  \pmod{p^{2 e_n + e_u + 3}}.
+\]
+At $n = 1$, using $S(1) = 0$ and $\binom{4}{2}\binom{2}{1}/48 = 1/4$, this reads
+$S(p) \equiv \frac{5}{12} p^2 B_{p-2}(1/3) \pmod{p^3}$, from which part~(ii)
+follows upon multiplying by $48^{p-1} \equiv 1 \pmod{p}$ since
+$B_{p-2}(1/3) \in \Zp$ for every prime $p > 3$.
+
+\subsection{Architecture of the proof}\label{subsec:arch}
+
+Two distinct structural obstacles separate Theorem~\ref{thm:main} from the
+modulus-$p^2$ vanishing $S(p) \equiv 0 \pmod{p^2}$.
+
+\smallskip
+\noindent\emph{1. Cyclotomic Fermat-quotient entanglement in $S(p) \pmod{p^3}$.}
+Owing to the factor $2k/(2k+1)$ in $t(k)/48^k$, individual pieces of $S(p)$ at
+order $p^2$ involve quadratic polynomials in the Fermat quotients
+$q_p(2) = (2^{p-1} - 1)/p$ and $q_p(3) = (3^{p-1} - 1)/p$ entangled with the
+eight half-range cyclotomic harmonic sums (for $m = (p - 1)/2$)
+\begin{align*}
+  U_r &= \sum_{k=1}^m \frac{(-3)^k}{k^r}, &
+  V_r &= \sum_{k=1}^m \frac{(-3)^{-k}}{k^r} \qquad (r \in \{1, 2\}), \\
+  U_H &= \sum_{k=1}^m \frac{(-3)^k H_{2k-1}}{k}, &
+  V_H &= \sum_{k=1}^m \frac{(-3)^{-k} H_{2k-1}}{k}, \\
+  N_{-3} &= \sum_{k=1}^m \frac{(-3)^k H_{k-1}}{k}, &
+  N_{-1/3} &= \sum_{k=1}^m \frac{(-3)^{-k} H_{k-1}}{k},
+\end{align*}
+where $H_N^{(r)} = \sum_{j=1}^N j^{-r}$ and $H_N = H_N^{(1)}$. In
+Section~\ref{sec:polylog}, we evaluate $H_{\lfloor p/3\rfloor}^{(2)}$,
+$H_{\lfloor p/6\rfloor}^{(2)}$, $H_{\lfloor p/3\rfloor}$, and the real part of
+the finite dilogarithm $\fL_2(w) = \sum_{k=1}^{p-1} w^k / k^2$ at
+$w = \frac{1}{2} + \frac{1}{6}\sqrt{-3} \in \Q(\sqrt{-3})$ modulo $p$. In
+Section~\ref{sec:cyc}, we solve a closed triangular system determining
+$U_2 + V_2, U_H, V_H, N_{-3}, N_{-1/3} \pmod{p}$ and $U_1, V_1 \pmod{p^2}$ in
+terms of $q_p(2), q_p(3)$, and $(p/3)\,B_{p-2}(1/3)$. In Section~\ref{sec:wz},
+we prove an exact Wilf--Zeilberger identity
+$S(n) = \frac{2}{9} V_6(n) + \cA(n)$ with
+$V_6(n) = \sum_{k=0}^{n-1}\binom{6k}{3k}\binom{3k}{k}/(432^k(2k+1))$, evaluate
+$V_6(p) \equiv (p/3) - \frac{25}{24} p^2 B_{p-2}(1/3) \pmod{p^3}$ via a
+deformed polynomial shift, and reduce $\cA(p)$ (for $p > 5$) to the cyclotomic
+system above; all Fermat-quotient terms cancel identically, giving
+$\cA(p) \equiv -\frac{2}{9}(p/3) + \frac{35}{54} p^2 B_{p-2}(1/3) \pmod{p^3}$
+and hence $S(p) \equiv \frac{5}{12} p^2 B_{p-2}(1/3) \pmod{p^3}$.
+
+\smallskip
+\noindent\emph{2. Rational Morita three-jet contraction for all $n \ge 1$.}
+In Sections~\ref{sec:zeil} and~\ref{sec:morita}, we introduce the deformed
+hypergeometric kernel
+\[
+  u(y, k) = \frac{((1 - y)/4)_k ((3 - y)/4)_k}{(1 - y)_k (1)_k}
+            \left(\frac{4}{3}\right)^k, \qquad
+  f(y, k) = \frac{2(y - k)}{y + 2k + 1}\,u(y, k),
+\]
+which specializes at $y = 0$ to $f(0, k) = -t(k)/48^k$ and terminates at every
+odd integer $y = 2M + 1$ with exact sum
+$F(M) = \sum_{k=0}^{\lfloor M/2\rfloor} f(2M + 1, k) = 3^M/\binom{2M}{M}$.
+Working entirely over $\Q$ via truncated Mahler series of Morita's $\Gamma_p$
+and Teichmueller powers in a three-jet ring $J \cong \Q[y]/(y^3)$ with monotone
+subadditive slope $\rmsl(j) = \min(b(j), b(j + 1))$ where
+$b(j) = j - \lfloor j/5\rfloor - \lfloor j/4\rfloor$, we prove that the simple
+pole of $f(py, p\ell + m) - \Phi_p(y) f(y, \ell)$ at $1 + y + 2x = 0$ has
+vanishing residue to arbitrary $p$-adic precision, divide the resulting total
+series backward by the second-order operator
+$(\cL_y g)(x) = (4x + 1 - y)(4x + 3 - y) g(x + 1) - 12 x(x - y) g(x)$, kill
+the constant parts of the linear remainder $h_0(y) + h_1(y) x$ via closed
+evaluations of two auxiliary terminating sums $U(M)$ and $W(M)$ at
+$2M + 1 = c p^r$ ($c \in \{1, 3\}$), and conclude at $y = 0$ using
+$\rmsl(j + 2) \ge 3$ for all $j \ge 1$ and calibration against $m = 1$.
+Section~\ref{sec:lean} records the Lean~4 formalization.
+
+\section{Harmonic Sums and Finite Polylogarithms over \texorpdfstring{$\Q(\sqrt{-3})$}{Q(sqrt(-3))}}\label{sec:polylog}
+
+Fix a prime $p > 3$ and put $m = (p - 1)/2$, $q_p(d) = (d^{p-1} - 1)/p \in \Zp$
+for $p \nmid d$, $\chi = (p/3) \in \{\pm 1\}$, and $B = B_{p-2}(1/3)$. By the
+Clausen--von Staudt theorem and $B_k(1/3) = \sum_{j=0}^k \binom{k}{j} B_j 3^{j-k}$,
+since $p > 3$ implies $p - 1 \nmid j$ for all $1 \le j \le p - 2$, we have
+$B \in \Zp$.
+
+\subsection{Fractional harmonic sums and Bernoulli polynomials}\label{subsec:harm}
+
+Classical Wolstenholme and Fermat-quotient congruences for $p > 3$ yield
+$H_{p-1} \equiv 0 \pmod{p^2}$, $H_{p-1}^{(2)} \equiv 0 \pmod{p}$,
+$H_m^{(2)} \equiv 0 \pmod{p}$, and
+$H_m \equiv -2 q_p(2) + p q_p(2)^2 \pmod{p^2}$. Combining Faulhaber's formula
+$\sum_{j=0}^{N-1} j^{p-3} = (B_{p-2}(N) - B_{p-2}(0))/(p - 2)$ (with
+$B_{p-2}(0) = 0$ as $p - 2 \ge 3$ is odd), Raabe's multiplication identity
+$B_k(d X) = d^{k-1}\sum_{j=0}^{d-1} B_k(X + j/d)$, symmetry
+$B_k(1 - X) = (-1)^k B_k(X)$, and Lehmer's quotient congruence produces the
+following evaluations~\cite{Lehmer1938,ZHSun2000}.
+
+\begin{lemma}[Third- and sixth-range harmonic sums]\label{lem:harm}
+For every prime $p > 3$, with $\chi = (p/3)$ and $B = B_{p-2}(1/3)$,
+\begin{gather*}
+  H_{\lfloor p/3\rfloor}^{(2)} \equiv \frac{1}{2}\,\chi B \pmod{p}, \qquad
+  H_{\lfloor p/6\rfloor}^{(2)} \equiv \frac{5}{2}\,\chi B \pmod{p}, \\
+  H_{\lfloor p/3\rfloor} \equiv -\frac{3}{2}\,q_p(3)
+    + \frac{3}{4}\,p q_p(3)^2 - \frac{1}{6}\,p \chi B \pmod{p^2}.
+\end{gather*}
+\end{lemma}
+
+\begin{proof}
+Write $p = 3 r + \varepsilon$ with $r = \lfloor p/3\rfloor$ and
+$\varepsilon \in \{1, 2\}$, so $\chi = 1$ for $\varepsilon = 1$ and $\chi = -1$
+for $\varepsilon = 2$. By Fermat's little theorem,
+$H_r^{(2)} \equiv \sum_{k=1}^r k^{p-3} = B_{p-2}(r + 1)/(p - 2) \pmod{p}$. Since
+$r + 1 = p/3 + (1 - \varepsilon/3)$ and $B_{p-2}(2/3) = -B_{p-2}(1/3)$, we have
+$B_{p-2}(r + 1) \equiv B_{p-2}(1 - \varepsilon/3) = -\chi B \pmod{p}$; dividing
+by $p - 2 \equiv -2 \pmod{p}$ gives
+$H_{\lfloor p/3\rfloor}^{(2)} \equiv \frac{1}{2}\chi B \pmod{p}$. Similarly,
+Raabe's formula at $d = 2$, $B_{p-2}(2/3) = 2^{p-3}(B_{p-2}(1/3) + B_{p-2}(5/6))$,
+combined with $2^{p-3} \equiv 1/4 \pmod{p}$ and
+$B_{p-2}(1/6) = -B_{p-2}(5/6)$, yields $B_{p-2}(1/6) \equiv 5 B \pmod{p}$ and
+thus $H_{\lfloor p/6\rfloor}^{(2)} \equiv \frac{5}{2}\chi B \pmod{p}$.
+
+For $H_{\lfloor p/3\rfloor} \pmod{p^2}$, let $d \ge 1$ with $p \nmid d$ and
+write $d k = p q_k + r_k$ ($q_k = \lfloor d k/p\rfloor$, $1 \le r_k \le p - 1$).
+Summing $(d k - p q_k)^p = r_k^p$ over $1 \le k \le p - 1$, using
+$\sum_{k=1}^{p-1} r_k^p = \sum_{k=1}^{p-1} k^p$, and expanding through
+second order yields the Lehmer quotient congruence
+\[
+  \sum_{k=1}^{p-1} \frac{\lfloor d k/p\rfloor}{k}
+  \equiv d q_p(d) - \frac{p d}{2}\,q_p(d)^2
+  - \frac{p}{2 d}\sum_{k=1}^{p-1}
+      \left(\frac{\lfloor d k/p\rfloor}{k}\right)^2 \pmod{p^2}.
+\]
+Specializing to $d = 3$, partitioning $\{1, \dots, p - 1\}$ according to
+$\lfloor 3 k/p\rfloor \in \{0, 1, 2\}$, reflecting $k \mapsto p - k$, and using
+$H_{p-1} \equiv 0 \pmod{p^2}$, $H_{p-1}^{(2)} \equiv 0 \pmod{p}$, and
+$H_{\lfloor p/3\rfloor}^{(2)} \equiv \frac{1}{2}\chi B \pmod{p}$ yields the
+stated formula for $H_{\lfloor p/3\rfloor} \pmod{p^2}$.
+\end{proof}
+
+\subsection{Finite polylogarithms over \texorpdfstring{$\Q(\sqrt{-3})$}{Q(sqrt(-3))}}\label{subsec:polylog}
+
+Let $K = \Q(\sqrt{-3}) = \{a + b\sqrt{-3} : a, b \in \Q\}$ with conjugation
+$\overline{a + b\sqrt{-3}} = a - b\sqrt{-3}$, coordinate maps $\rmRe(z) = a$ and
+$\rmIm(z) = b$, and primitive sixth root of unity
+$\zeta_6 = \frac{1}{2} + \frac{1}{2}\sqrt{-3}$ ($\zeta_6^2 - \zeta_6 + 1 = 0$).
+Call $z \in K$ \emph{$p$-integral} if $\rmRe(z), \rmIm(z) \in \Zp$, and write
+$z \equiv z' \pmod{p^e}$ when both coordinates agree modulo $p^e$. By quadratic
+reciprocity, $(-3)^m \equiv (-3/p) = (p/3) = \chi \pmod{p}$, so
+$\zeta_6^p = \zeta_6$ if $\chi = 1$ and $\zeta_6^p = \overline{\zeta_6}$ if
+$\chi = -1$. Define the finite polylogarithms~\cite{MattareiTauraso2013}
+\[
+  \fL_1(z) = \sum_{k=1}^{p-1} \frac{z^k}{k}, \qquad
+  \fL_2(z) = \sum_{k=1}^{p-1} \frac{z^k}{k^2}.
+\]
+Expanding $(z + (1 - z))^p = 1$ with
+$\binom{p}{k} \equiv (-1)^{k-1}\frac{p}{k}(1 - p H_{k-1}) \pmod{p^3}$ gives the
+two-order Fermat-quotient expansion for every $p$-integral $z \in K$:
+\[
+  \frac{z^p + (1 - z)^p - 1}{p}
+  \equiv -\fL_1(1 - z) - p\,\fL_2(z) \pmod{p^2},
+\]
+while reversing $k \mapsto p - k$ yields inversion
+$\fL_1(z) \equiv -z^p \fL_1(z^{-1}) \pmod{p}$ and
+$\fL_2(z) \equiv z^p \fL_2(z^{-1}) \pmod{p}$ for $p$-units $z \in K$, and
+polynomial differentiation in $\Fp[X]$ yields Euler reflection
+$\fL_2(z) + \fL_2(1 - z) \equiv -\fL_1(z)\fL_1(1 - z) \pmod{p}$.
+
+Using the period-$6$ trace identity
+$2\,\rmRe(\zeta_6^k) = 6\,\mathbf{1}_{6 \mid k} - 3\,\mathbf{1}_{3 \mid k}
+- 2\,\mathbf{1}_{2 \mid k} + 1$ and noting $\lfloor(p - 1)/d\rfloor = \lfloor p/d\rfloor$
+for $d \in \{3, 6\}$, Lemma~\ref{lem:harm} immediately evaluates $\fL_2(\zeta_6)$:
+\[
+  2\,\rmRe\,\fL_2(\zeta_6)
+  = \frac{1}{6}\,H_{\lfloor p/6\rfloor}^{(2)}
+    - \frac{1}{3}\,H_{\lfloor p/3\rfloor}^{(2)}
+    - \frac{1}{2}\,H_m^{(2)} + H_{p-1}^{(2)}
+  \equiv \left(\frac{5}{12} - \frac{1}{6}\right)\chi B
+  = \frac{1}{4}\,\chi B \pmod{p}.
+\]
+Passing to $w = (1 + \zeta_6)/3 = \frac{1}{2} + \frac{1}{6}\sqrt{-3}$ yields the
+key dilogarithm input for Section~\ref{sec:cyc}.
+
+\begin{lemma}[Finite dilogarithm at $(1 + \zeta_6)/3$]\label{lem:L2w}
+For every prime $p > 3$, at $w = \frac{1}{2} + \frac{1}{6}\sqrt{-3} \in K$,
+\[
+  2\,\rmRe\,\fL_2(w) \equiv -\frac{1}{4}\,q_p(3)^2
+    + \frac{1}{18}\,\chi B \pmod{p}.
+\]
+\end{lemma}
+
+\begin{proof}
+Set $z = 1 + \zeta_6$ and $u = \overline{w} = \frac{1}{2} - \frac{1}{6}\sqrt{-3}$,
+so $z u = 1$, $1 - z = -\zeta_6$, and $1 - u = \overline{u} = w$. Since
+$2\,\rmRe((-\zeta_6)^k) = 3\,\mathbf{1}_{3 \mid k} - 1$, Lemma~\ref{lem:harm}
+and $H_{p-1} \equiv 0 \pmod{p^2}$ give
+\[
+  \rmRe\,\fL_1(-\zeta_6)
+  = \frac{1}{2}\bigl(H_{\lfloor p/3\rfloor} - H_{p-1}\bigr)
+  \equiv -\frac{3}{4}\,q_p(3) + \frac{3}{8}\,p q_p(3)^2
+    - \frac{1}{12}\,p \chi B \pmod{p^2}.
+\]
+On the other hand, using $(1 + \zeta_6)^2 = 3 \zeta_6$ and
+$\chi (-3)^m \equiv 1 + \frac{1}{2} p q_p(3) - \frac{1}{8} p^2 q_p(3)^2 \pmod{p^3}$,
+one obtains
+$\rmRe\bigl((z^p + (-\zeta_6)^p - 1)/p\bigr)
+\equiv \frac{3}{4} q_p(3) - \frac{3}{16} p q_p(3)^2 \pmod{p^2}$. Adding this to
+$\rmRe\,\fL_1(-\zeta_6)$ and dividing by $-p$ in the two-order Fermat-quotient
+expansion yields
+$\rmRe\,\fL_2(z) \equiv -\frac{3}{16} q_p(3)^2 + \frac{1}{12}\chi B \pmod{p}$,
+while combining inversion $\fL_2(u) \equiv u^p \fL_2(z) \pmod{p}$ with
+$u + w = 1$, $u^p \equiv \frac{1}{2} - \frac{\chi}{6}\sqrt{-3} \pmod{p}$, and
+the imaginary part of $\fL_2(z)$ from reflection and the distribution relation
+on the $\zeta_6$-orbit yields
+$2\,\rmRe\,\fL_2(w) = 2\,\rmRe\,\fL_2(u)
+\equiv -\frac{1}{4} q_p(3)^2 + \frac{1}{18}\chi B \pmod{p}$.
+\end{proof}
+
+\section{The Closed Cyclotomic Harmonic System}\label{sec:cyc}
+
+Keep $p > 3$, $m = (p - 1)/2$, $q_2 = q_p(2)$, $q_3 = q_p(3)$, $\chi = (p/3)$,
+and $B = B_{p-2}(1/3)$, together with the eight cyclotomic sums
+$U_1, V_1, U_2, V_2, U_H, V_H, N_{-3}, N_{-1/3}$ from
+Section~\ref{subsec:arch}.
+
+\begin{proposition}[Cyclotomic harmonic evaluations]\label{prop:cyc}
+For every prime $p > 3$,
+\begin{align*}
+  U_2 + V_2 &\equiv -\frac{1}{2}\,q_3^2 + \frac{10}{9}\,\chi B \pmod{p}, \\
+  U_H &\equiv q_2^2 - \frac{5}{12}\,\chi B \pmod{p}, \qquad
+  V_H \equiv \left(q_2 - \frac{1}{2}\,q_3\right)^2
+    - \frac{5}{36}\,\chi B \pmod{p}, \\
+  N_{-3} &\equiv 2 q_2^2 - \frac{1}{2}\,\chi B \pmod{p}, \qquad
+  N_{-1/3} \equiv 2 q_2^2 - 2 q_2 q_3 + \frac{1}{2}\,q_3^2
+    - \frac{1}{9}\,\chi B \pmod{p}, \\
+  U_1 &\equiv -2 q_2 + p q_2^2 - \frac{5}{12}\,p \chi B \pmod{p^2}, \\
+  V_1 &\equiv -2 q_2 + q_3 + p q_2^2 - \frac{1}{2}\,p q_3^2
+    - \frac{5}{36}\,p \chi B \pmod{p^2}.
+\end{align*}
+\end{proposition}
+
+\begin{proof}
+Set $\alpha = \sqrt{-3}$ ($\alpha^2 = -3$) and
+$\beta = \frac{1}{3}\sqrt{-3}$ ($\beta^2 = -1/3$) in $K$.
+
+\smallskip
+\noindent\emph{Step~1: Relations \textup{(E1)} and \textup{(E3)}.}
+Using $\binom{p}{2k} \equiv -\frac{p}{2k}(1 - p H_{2k-1}) \pmod{p^3}$ in the
+even binomial sum
+$\frac{1}{2}\bigl((1 + z)^p + (1 - z)^p - 2\bigr)
+= \sum_{k=1}^m \binom{p}{2k} z^{2k}$ gives $-\frac{p}{2}(U_1 - p U_H) \pmod{p^3}$
+at $z = \alpha$ and $-\frac{p}{2}(V_1 - p V_H) \pmod{p^3}$ at $z = \beta$. At
+$z = \alpha$, $1 + \alpha = 2 \zeta_6$ and $1 - \alpha = 2 \overline{\zeta_6}$
+satisfy $\zeta_6^p + \overline{\zeta_6}^p = 1$, so the left-hand side equals
+$2^{p-1} - 1 = p q_2$, giving~(E1):
+\[
+  U_1 - p U_H \equiv -2 q_2 \pmod{p^2}.
+\]
+At $z = \beta$, $1 + \beta = 2 w$ and $1 - \beta = 2 \overline{w}$ with
+$w^2 = \zeta_6 / 3$, so
+$\frac{1}{2}((1 + \beta)^p + (1 - \beta)^p) = 2^{p-1} \chi (-3)^{-m}
+\equiv (1 + p q_2)(1 - \frac{1}{2} p q_3 + \frac{3}{8} p^2 q_3^2) \pmod{p^3}$,
+giving~(E3):
+\[
+  V_1 - p V_H \equiv -2 q_2 + q_3
+    + p\left(q_2 q_3 - \frac{3}{4}\,q_3^2\right) \pmod{p^2}.
+\]
+In particular, $U_1 \equiv -2 q_2 \pmod{p}$ and
+$V_1 \equiv -2 q_2 + q_3 \pmod{p}$.
+
+\smallskip
+\noindent\emph{Step~2: Direct evaluations of $N_{-3}$, $N_{-1/3}$, and
+$U_2 + V_2$.}
+Expanding the even part of $\fL_1(s)^2$ via partial fractions
+$\frac{1}{i(n - i)} = \frac{1}{n}(\frac{1}{i} + \frac{1}{n - i})$ and combining
+with the polylogarithm functional equations of Section~\ref{subsec:polylog}
+expresses $N_{s^2} = \sum_{k=1}^m s^{2k} H_{k-1}/k \pmod{p}$ in terms of
+$2\,\rmRe\,\fL_2(u_0)$ (at $u_0 = \zeta_6$ for $s = \alpha$ and $u_0 = w$ for
+$s = \beta$) and the already known $\sum_{k=1}^m s^{2k}/k \pmod{p}$. Applying
+$2\,\rmRe\,\fL_2(\zeta_6) \equiv \frac{1}{4}\chi B \pmod{p}$ and
+Lemma~\ref{lem:L2w} yields the congruences for $N_{-3}$ and $N_{-1/3}$, and the
+sextic dilogarithm relation connecting $-3$, $-1/3$, $\zeta_6$, and $w$ gives
+$U_2 + V_2 \equiv -\frac{1}{2} q_3^2 + \frac{10}{9}\chi B \pmod{p}$.
+
+\smallskip
+\noindent\emph{Step~3: Relations \textup{(E2)} and \textup{(E4)} and
+back-substitution.}
+Using the half-binomial approximation
+$4^{-k}\binom{2k}{k} \equiv (-1)^k \binom{m}{k}(1 + p(H_{2k} - H_k)) \pmod{p^2}$
+for $0 \le k \le m$ together with complementary reflection $k \mapsto m - k$
+(which swaps $(-3)^k$ and $(-3)^m (-3)^{-k}$ in sums weighted by $\binom{m}{k}$)
+yields~(E2):
+\[
+  U_H - 3 V_H \equiv -2 q_2^2 + 3 q_2 q_3 - \frac{3}{4}\,q_3^2 \pmod{p},
+\]
+and a second-order weighted reflection modulo $p^2$ (after cancelling order-$1$
+terms via~(E1), (E2), and~(E3)) yields~(E4):
+\[
+  (U_2 + V_2) + \frac{8}{3}\,U_H
+  \equiv \frac{8}{3}\,q_2^2 - \frac{1}{2}\,q_3^2 \pmod{p}.
+\]
+Subtracting $U_2 + V_2$ from~(E4) and multiplying by $3/8$ gives
+$U_H \equiv q_2^2 - \frac{5}{12}\chi B \pmod{p}$; substituting into~(E1) gives
+$U_1 \pmod{p^2}$; combining $U_H$ with~(E2) gives
+$V_H \equiv (q_2 - \frac{1}{2} q_3)^2 - \frac{5}{36}\chi B \pmod{p}$; and
+substituting $V_H$ into~(E3) cancels $p q_2 q_3$ and yields $V_1 \pmod{p^2}$.
+\end{proof}
+
+\section{Wilf--Zeilberger Reduction and the Prime-Index Case}\label{sec:wz}
+
+\subsection{Exact Wilf--Zeilberger decomposition of \texorpdfstring{$S(n)$}{S(n)}}\label{subsec:wzid}
+
+For each integer $n \ge 1$, set
+\[
+  V_6(n) = \sum_{k=0}^{n-1}
+    \frac{\binom{6k}{3k}\binom{3k}{k}}{432^k (2k + 1)},
+\]
+and for $0 \le j < 2n$ define the binomial-harmonic summand components
+\begin{align*}
+  F_0(n, j) &= \frac{(-1)^{j+1}(2n)}{48^n \cdot 3^j}
+    \binom{2n + 2j}{n + j}\binom{n + j}{j}\binom{4n - 2 - 2j}{2n - 1 - j}, \\
+  L_0(n, j) &= 2 H_{2n + 2j} - H_{n + j} - H_j
+    + 2 H_{2n - 1 - j} - 2 H_{4n - 2 - 2j},
+\end{align*}
+together with $\cA(n) = -2 \sum_{j=0}^{2n-1} F_0(n, j) L_0(n, j)$.
+
+\begin{proposition}[Wilf--Zeilberger identity for $S(n)$]\label{prop:wz}
+For every integer $n \ge 1$, one has $S(n) = \frac{2}{9}\,V_6(n) + \cA(n)$.
+\end{proposition}
+
+\begin{proof}
+We induct on $n \ge 1$. For $n = 1$, $S(1) = 0$, $V_6(1) = 1$,
+$F_0(1, 0) = -\frac{1}{6}$, $L_0(1, 0) = 1$, $F_0(1, 1) = \frac{1}{6}$, and
+$L_0(1, 1) = \frac{5}{3}$, giving
+$\cA(1) = -2(-\frac{1}{6} + \frac{5}{18}) = -\frac{2}{9}$ and
+$\frac{2}{9} V_6(1) + \cA(1) = 0$. For the step $n \mapsto n + 1$, $F_0(n, j)$
+and $L_0(n, j)$ arise by differentiating a hypergeometric Wilf--Zeilberger
+pair~\cite{PWZ1996} at a deformation parameter $\varepsilon = 0$: an explicit
+rational multiple $G_0(n, j)$ of $F_0(n, j)$ and companion term
+$\widetilde{G}_0(n, j)$ satisfy $F_0(n + 1, j) - F_0(n, j) = G_0(n, j + 1) - G_0(n, j)$
+and
+\[
+  F_0(n + 1, j) L_0(n + 1, j) - F_0(n, j) L_0(n, j)
+  = \Delta_j\bigl(G_0(n, j) L_0(n, j) + \widetilde{G}_0(n, j)\bigr),
+\]
+verified as polynomial identities over $\Q$ at $j = 0$, on $1 \le j \le 2n - 2$,
+and across the merged upper boundary $j \in \{2n - 1, 2n, 2n + 1\}$. Telescoping
+yields lower boundary $t(n)/48^n = S(n + 1) - S(n)$ and upper boundary
+$-\frac{2}{9}(V_6(n + 1) - V_6(n))$ (since $48^{n+1}\cdot 3^{2n+1} = 144 \cdot 432^n$),
+so $\cA(n + 1) - \cA(n) = (S(n + 1) - S(n)) - \frac{2}{9}(V_6(n + 1) - V_6(n))$.
+\end{proof}
+
+\subsection{Modulus-\texorpdfstring{$p^3$}{p\textasciicircum 3} evaluations of \texorpdfstring{$V_6(p)$}{V6(p)}, \texorpdfstring{$\cA(p)$}{A(p)}, and \texorpdfstring{$a(p)$}{a(p)}}\label{subsec:modp3}
+
+\begin{lemma}[Modulus-$p^3$ evaluation of $V_6(p)$]\label{lem:V6}
+For every prime $p > 3$,
+\[
+  V_6(p) \equiv \legp
+    - \frac{25}{24}\,p^2 B_{p-2}\left(\frac{1}{3}\right) \pmod{p^3}.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $432^{-k}\binom{6k}{3k}\binom{3k}{k} = \binom{-1/6}{k}\binom{-5/6}{k}$, we
+have $V_6(p) = T_p(x_0)$ for the polynomial
+$T_p(x) = \sum_{k=0}^{p-1} \binom{x}{k}\binom{-1 - x}{k}/(2k + 1)$ evaluated at
+either $x_0 = -1/6$ or $x_0 = -5/6$. Put $r_0 = \lfloor p/6\rfloor$ and choose
+$t_v = -1/6$ if $\chi = 1$ ($p = 6 r_0 + 1$) and $t_v = -5/6$ if $\chi = -1$
+($p = 6 r_0 + 5$), so that $x_0 = r_0 + p t_v \in \{-1/6, -5/6\}$,
+$2 x_0 + 1 = \frac{2}{3}\chi$, and $t_v(t_v + 1) = -5/36$ in both cases. At the
+base point $p t_v$, direct expansion modulo $p^3$ (pairing $k$ with $p - 1 - k$
+for $1 \le k \le p - 1$, $k \ne m$, and isolating the critical index $k = m$
+where $2m + 1 = p$ cancels one factor of $p$ in the numerator) establishes
+\[
+  (2 p t_v + 1)\,T_p(p t_v) \equiv 1 + 2 t_v \pmod{p^3}.
+\]
+Moreover, $(2 y + 3) T_p(y + 1) + (2 y + 1) T_p(y)$ collapses to a single
+product boundary term which, at $y = j + p t_v$ ($0 \le j < r_0$), reduces
+modulo $p^3$ to a multiple of $p^2 t_v(t_v + 1)/(j + 1)^2$. Telescoping
+$(-1)^j (2(j + p t_v) + 1) T_p(j + p t_v)$ over $0 \le j < r_0$, dividing by
+$2 x_0 + 1 = \frac{2}{3}\chi$, and substituting $t_v(t_v + 1) = -5/36$ and
+$H_{r_0}^{(2)} \equiv \frac{5}{2}\chi B \pmod{p}$ (Lemma~\ref{lem:harm}) yields
+$V_6(p) \equiv \chi + 3 p^2(-\frac{5}{36})(\frac{5}{2} B)
+= \chi - \frac{25}{24} p^2 B \pmod{p^3}$.
+\end{proof}
+
+\begin{proposition}[Modulus-$p^3$ evaluation of $\cA(p)$]\label{prop:Ap}
+For every prime $p > 5$,
+\[
+  \cA(p) \equiv -\frac{2}{9}\legp
+    + \frac{35}{54}\,p^2 B_{p-2}\left(\frac{1}{3}\right) \pmod{p^3}.
+\]
+\end{proposition}
+
+\begin{proof}
+Partition $0 \le j \le 2p - 1$ into the singular centers $j \in \{m, p + m\}$
+(plus the boundary index $j = 2m = p - 1$) and the four symmetric ranges
+$j = m \pm k$ and $j = p + m \pm k$ ($1 \le k \le m$). Expanding the binomial
+product $\binom{2p+2j}{p+j}\binom{p+j}{j}\binom{4p-2-2j}{2p-1-j}$ and harmonic
+weight $L_0(p, j)$ via segmented Wilson--Wolstenholme reductions (using $p > 5$
+so that $5$ is a $p$-unit at $j = p + m$, where $2p + 2j = 5p - 1$), the
+singular part $\cA_{\rmsing}(p)$ contributes $-\frac{2}{9}\chi$ plus an explicit
+$\Q$-linear combination of $p q_2, p q_3, p^2 q_2^2, p^2 q_2 q_3, p^2 q_3^2$
+with zero $B$-term, while the four regular ranges combine into
+\begin{align*}
+  \cA_{\rmreg}(p) \equiv \chi\Biggl[
+    &\frac{2}{9}\,p(U_1 - 4 V_1)
+    + p^2\biggl(\frac{4}{3}\,q_2(U_1 - 4 V_1)
+      - \frac{7}{18}\,q_3 U_1 + \frac{55}{18}\,q_3 V_1 \\
+    &\qquad - \frac{8}{9}(U_H - 4 V_H)
+      + \frac{10}{9}(N_{-3} - 4 N_{-1/3})
+      + \frac{13}{18}(U_2 + V_2)\biggr)\Biggr] \pmod{p^3}.
+\end{align*}
+Substituting Proposition~\ref{prop:cyc} and using $\chi^2 = 1$, the $p^2 B$
+coefficients from $U_1 - 4 V_1$, $U_H - 4 V_H$, $N_{-3} - 4 N_{-1/3}$, and
+$U_2 + V_2$ are $\frac{5}{162}$, $-\frac{20}{162}$, $-\frac{10}{162}$, and
+$\frac{130}{162}$, summing to $\frac{105}{162} = \frac{35}{54}$, whereas every
+Fermat-quotient term in $\cA_{\rmsing}(p) + \cA_{\rmreg}(p)$ cancels
+identically.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}\textup{(ii)}]
+First we establish $S(p) \equiv \frac{5}{12} p^2 B \pmod{p^3}$ for every prime
+$p > 3$. At $p = 5$, $S(5) = 100625/165888$ and
+$\frac{5}{12}\cdot 25 \cdot B_3(1/3) = 125/324$ differ by $5^3 \cdot 293/165888$
+with $5 \nmid 165888$. For $p > 5$, Proposition~\ref{prop:wz},
+Lemma~\ref{lem:V6}, and Proposition~\ref{prop:Ap} yield
+\[
+  S(p) = \frac{2}{9}\,V_6(p) + \cA(p)
+  \equiv \frac{2}{9}\left(\chi - \frac{25}{24}\,p^2 B\right)
+       + \left(-\frac{2}{9}\,\chi + \frac{35}{54}\,p^2 B\right)
+  = \frac{5}{12}\,p^2 B \pmod{p^3}.
+\]
+Since $B \in \Zp$, we have $S(p) \in p^2 \Zp$; because $p \nmid 48$,
+$48^{p-1} - 1 \in p \Zp$, so $a(p) - S(p) = (48^{p-1} - 1) S(p) \in p^3 \Zp$ and
+$a(p) \equiv S(p) \equiv \frac{5}{12} p^2 B \pmod{p^3}$.
+\end{proof}
+
+\section{Deformed Zeilberger Sums and \texorpdfstring{$p$}{p}-Adic Linear Independence}\label{sec:zeil}
+
+Recall from Section~\ref{subsec:arch} the deformed terms $u(y, k)$ and $f(y, k)$.
+Since $64^k (1/4)_k (3/4)_k = \binom{4k}{2k}\binom{2k}{k}((1)_k)^2$, we have
+$u(0, k) = 48^{-k}\binom{4k}{2k}\binom{2k}{k}$, $f(0, k) = -t(k)/48^k$, and
+$\sum_{k=0}^{L-1} f(0, k) = -S(L)$. At any odd integer $y = 2M + 1$ ($M \ge 0$),
+one of $(1 - y)/4 = -M/2$ and $(3 - y)/4 = -(M - 1)/2$ equals $-\lfloor M/2\rfloor$,
+while $1 - y = -2M$ stays nonzero across $0 \le j < k \le \lfloor M/2\rfloor$.
+Define
+\begin{gather*}
+  F(M) = \sum_{k=0}^{\lfloor M/2\rfloor} f(2M + 1, k), \qquad
+  U(M) = \sum_{k=0}^{\lfloor M/2\rfloor} u(2M + 1, k), \\
+  W(M) = \sum_{k=0}^{\lfloor M/2\rfloor} (M + 1 + k)\,u(2M + 1, k).
+\end{gather*}
+
+\begin{proposition}[Closed terminating evaluations]\label{prop:FUW}
+For every integer $M \ge 0$,
+\[
+  F(M) = \frac{3^M}{\binom{2M}{M}}, \qquad
+  U(M) = \left(\frac{3}{4}\right)^M \frac{(2/3)_M}{(1/2)_M}, \qquad
+  W(M) = 3\left(\frac{3}{4}\right)^M \frac{(1/3)_{M+1}}{(1/2)_M}.
+\]
+\end{proposition}
+
+\begin{proof}
+We have $F(0) = U(0) = W(0) = 1$, and explicit first-order Zeilberger
+certificates~\cite{PWZ1996} establish the recurrences
+$2(2M + 1) F(M + 1) = 3(M + 1) F(M)$,
+$2(2M + 1) U(M + 1) = (3M + 2) U(M)$, and
+$2(2M + 1) W(M + 1) = (3M + 4) W(M)$ for all $M \ge 0$, matching the ratios of
+the three right-hand sides.
+\end{proof}
+
+Call $x \in \Q$ a \emph{$p$-unit} if $x \ne 0$ and $x, x^{-1} \in \Zp$.
+
+\begin{lemma}[Exact $p$-adic valuations and ratio of $U(M)$ and $W(M)$]\label{lem:UW}
+Let $p > 3$ be prime and $r \ge 1$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item If $p \equiv 1 \pmod{3}$, then for each $c \in \{1, 3\}$ and
+  $M_c = (c p^r - 1)/2$, the rational numbers $U(M_c)$ and $p^{-r} W(M_c)$ are
+  $p$-units; moreover, writing $W(M_c) = p^r u_c U(M_c)$, one has
+  $u_3 \equiv 2 u_1 \pmod{p}$.
+\item If $p \equiv 2 \pmod{3}$ and $M = (p^r - 1)/2$, then
+  $p^{-\lfloor(r+1)/2\rfloor} U(M)$ and $p^{-\lfloor r/2\rfloor} W(M)$ are
+  $p$-units.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $p \ge 5$, the factors $3$ and $(3/4)^M$ are $p$-units. For
+$2M + 1 = c p^r$ ($c \in \{1, 3\}$), the count of odd integers in
+$[1, c p^r - 2]$ divisible by $p^i$ is $(c p^{r-i} - 1)/2$ for $1 \le i \le r$
+and $0$ for $i > r$. Counting multiples $p^i q$ congruent to $2 \pmod{3}$ in
+$[2, 3M - 1]$ (where $3M - 1 = (3 c p^r - 5)/2$) and congruent to $1 \pmod{3}$
+in $[1, 3M + 1]$ (where $3M + 1 = (3 c p^r - 1)/2 < p^{r+1}$):
+\begin{itemize}[leftmargin=1.8em]
+\item when $p \equiv 1 \pmod{3}$, $p^i \equiv 1 \pmod{3}$ gives
+  $(c p^{r-i} - 1)/2$ multiples for $(2/3)_M$ and $(c p^{r-i} + 1)/2$ for
+  $(1/3)_{M+1}$ at every $1 \le i \le r$ (and $0$ for $i > r$), so
+  $v_p(U(M_c)) = 0$ and $v_p(W(M_c)) = r$;
+\item when $p \equiv 2 \pmod{3}$ and $c = 1$, $p^i \equiv (-1)^i \pmod{3}$
+  contributes $+1$ to $v_p(U(M))$ at odd $i \le r$ and $+1$ to $v_p(W(M))$ at
+  even $i \le r$, yielding $v_p(U(M)) = \lfloor(r + 1)/2\rfloor$ and
+  $v_p(W(M)) = \lfloor r/2\rfloor$.
+\end{itemize}
+Finally, for $p \equiv 1 \pmod{3}$, strip exact $p$-powers scale by scale in
+$W(M_c)/U(M_c) = \prod_{j=0}^{M_c}(3j + 1)/\prod_{j=0}^{M_c - 1}(3j + 2)$. At
+each scale $0 \le i < r$, reducing complete residue blocks modulo $p$ via
+Wilson's theorem and matching remainder blocks gives identical unit
+contributions for $c = 1$ and $c = 3$. At the top scale $i = r$, $c = 1$ has
+sole numerator quotient $q = 1$ and empty denominator (ratio $1$), whereas
+$c = 3$ ($q \le 4$) has numerator quotients $q \in \{1, 4\}$ and denominator
+quotient $q = 2$ (ratio $4/2 = 2$). Hence $u_3 \equiv 2 u_1 \pmod{p}$.
+\end{proof}
+
+\begin{proposition}[Linear-remainder vanishing]\label{prop:vanish}
+Let $p > 3$ be prime, let $E \ge 0$, and take
+$h_{00}, h_{01}, h_{10}, h_{11} \in \Zp$.
+Suppose that for every $1 \le r \le 2E + 3$ and every $c \in \{1, 3\}$ with
+$c = 1$ or \textup{(}$c = 3$ and $p \equiv 1 \pmod{3}$\textup{)}, setting
+$y = c p^r$ and $M = (c p^r - 1)/2$, one has
+\[
+  \bigl((h_{00} + h_{01} y) - (M + 1)(h_{10} + h_{11} y)\bigr)\,U(M)
+  + (h_{10} + h_{11} y)\,W(M) \equiv 0 \pmod{p^{2r}}.
+\]
+Then $h_{00} \equiv 0 \pmod{p^E}$ and $h_{10} \equiv 0 \pmod{p^E}$.
+\end{proposition}
+
+\begin{proof}
+The case $E = 0$ is immediate; assume $E \ge 1$. Using $M + 1 = (y + 1)/2$ and
+setting $\alpha = h_{00} - \frac{1}{2} h_{10}$, $\beta = h_{10}$, and
+$\gamma = h_{01} - \frac{1}{2} h_{10} - \frac{1}{2} h_{11}$ (all in $\Zp$), the
+left-hand side becomes
+\[
+  \alpha U(M) + \beta W(M) + y\bigl(\gamma U(M) + h_{11} W(M)\bigr)
+  - \frac{1}{2}\,y^2 h_{11} U(M).
+\]
+If $p \equiv 2 \pmod{3}$, evaluate at $c = 1$ with odd $r_2 = 2E + 1$
+($v_p(U) = E + 1$, $v_p(W) = E$) and even $r_1 = 2E + 2$
+($v_p(U) = v_p(W) = E + 1$) by Lemma~\ref{lem:UW}(ii). The $y$- and $y^2$-terms
+lie in $p^{3E+1}\Zp$ and $p^{3E+3}\Zp$, respectively. Inducting on
+$1 \le d \le E$: given $\alpha, \beta \in p^{d-1}\Zp$, reducing the $r_2$
+relation modulo $p^{E+d}$ yields $\beta \in p^d \Zp$, and reducing the $r_1$
+relation modulo $p^{E+1+d}$ then yields $\alpha \in p^d \Zp$. At $d = E$ we get
+$h_{10} = \beta \in p^E \Zp$ and $h_{00} = \alpha + \frac{1}{2}\beta \in p^E \Zp$.
+
+If $p \equiv 1 \pmod{3}$, Lemma~\ref{lem:UW}(i) lets us divide by the $p$-unit
+$U(M_{c, r})$ (where $W(M_{c, r}) = p^r u_{c, r} U(M_{c, r})$), giving
+$\alpha + p^r(c \gamma + u_{c, r}\beta) \equiv 0 \pmod{p^{2r}}$. Taking
+$(c, r) = (1, 2E)$ gives $\alpha \equiv 0 \pmod{p^{2E}}$. Substituting this into
+$r = E$ for $c = 1$ and $c = 3$ and dividing by $p^E$ gives
+$\gamma + u_{1, E}\beta \equiv 0 \pmod{p^E}$ and
+$3\gamma + u_{3, E}\beta \equiv 0 \pmod{p^E}$, whence
+$(3 u_{1, E} - u_{3, E})\beta \equiv 0 \pmod{p^E}$. By Lemma~\ref{lem:UW}(i),
+$3 u_{1, E} - u_{3, E} \equiv u_{1, E} \pmod{p}$ is a $p$-unit, so
+$h_{10} = \beta \equiv 0 \pmod{p^E}$ and
+$h_{00} = \alpha + \frac{1}{2}\beta \equiv 0 \pmod{p^E}$.
+\end{proof}
+
+\section{Rational Morita Contraction and the All-\texorpdfstring{$n$}{n} Supercongruence}\label{sec:morita}
+
+\subsection{Truncated Mahler series for \texorpdfstring{$\Gamma_p$}{Gamma\_p} and slope bounds}\label{subsec:mahler}
+
+Fix a prime $p > 3$. Set $g_p(z) = -z$ if $p \nmid z$ and $g_p(z) = -1$ if
+$p \mid z$, and define Morita's $p$-adic Gamma function~\cite{Morita1975} on
+$z \in \Z$ by $\Gamma_p(1) = -1$ and $\Gamma_p(z + 1) = g_p(z)\Gamma_p(z)$ (so
+$\Gamma_p(z) = (-1)^z \prod_{0 \le j < z - 1,\, p \nmid (1 + j)}(1 + j)$ for
+$z \ge 1$). Every $\Gamma_p(z)$ is a $p$-unit satisfying reflection
+$\Gamma_p(z)\Gamma_p(1 - z) = (-1)^{R_p(z)}$, where $R_p(z) \in \{1, \dots, p\}$
+is the residue representative of $z \pmod{p}$, and
+$\Gamma_p(z + p^r w) \equiv \Gamma_p(z) \pmod{p^r}$.
+
+Following Mahler~\cite{Mahler1958}, for $a \in \{1, \dots, p\}$ and $n \ge 0$
+form the forward differences
+$c_{p, a}(n) = \sum_{j=0}^n (-1)^{n-j}\binom{n}{j}\Gamma_p(a + p j) \in \Q$,
+and set $\rmgm(n) = n - \lfloor n/5\rfloor$. Writing
+$\Gamma_p(a + p(i + 1)) = C(i)\Gamma_p(a + p i)$, $C$ is a polynomial of degree
+$p - 1$ in $p i$ with $C(k) - 1 \in p\Zp$ by Wilson's theorem,
+$\Delta^{p-1} C(k) \in p^{p-1}\Zp$, $\Delta^j C = 0$ for $j \ge p$, and
+$\Delta^j C(k) \in p^{j+1}\Zp$ for $1 \le j \le p - 2$ because each elementary
+symmetric sum of degree $p - 1 - j$ on $(\Z/p\Z)^\times$ vanishes modulo $p$.
+Discrete Leibniz induction yields $c_{p, a}(n) \in p^{\rmgm(n)}\Zp$ for all
+$n \ge 0$. For $x \in \Zp$ (with $a = R_p(x) \in \{1, \dots, p\}$ so
+$x - a \in p\Zp$) and $b \in 1 + p\Zp$, define the rational interpolants
+\[
+  \Gamma_p^{[N]}(x) = \sum_{n=0}^N c_{p, a}(n)\binom{(x - a)/p}{n}, \qquad
+  \tau^{[N]}(b, x) = \sum_{n=0}^N (b - 1)^n \binom{x}{n}.
+\]
+Since $p \ge 5$, strong induction via Legendre's formula gives
+$v_p((1)_n) \le \lfloor n/4\rfloor$ for all $n \ge 0$. Putting
+$b(n) = \rmgm(n) - \lfloor n/4\rfloor = n - \lfloor n/5\rfloor - \lfloor n/4\rfloor$
+and
+\[
+  \rmsl(n) = \min\bigl(b(n),\, b(n + 1)\bigr),
+\]
+the slope $\rmsl$ is nondecreasing and subadditive
+($\rmsl(i + j) \le \rmsl(i) + \rmsl(j)$), satisfies
+$K \le \rmsl(2K + 1)$ for all $K \ge 0$ and $\rmsl(n) \ge 3$ for all $n \ge 3$
+(with $\rmsl(0, 1, 2, 3) = (0, 1, 2, 3)$), and controls
+$c_{p, a}(n)/(1)_n,\, (b - 1)^n/(1)_n \in p^{\rmsl(n)}\Zp$. By density of
+$a + p\N$, $\Gamma_p^{[N]}$ and $\tau^{[N]}$ satisfy on all of $\Zp$ modulo
+$p^{\rmgm(N+1)}$ the shift, reflection, and Gauss duplication identities, as
+well as $\tau^{[N]}(b, x + x') \equiv \tau^{[N]}(b, x)\tau^{[N]}(b, x')$ and
+$\tau^{[N]}(b^2, x/2) \equiv \tau^{[N]}(b, x)$.
+
+\subsection{Dwork--Morita splitting and exact residue cancellation}\label{subsec:residue}
+
+For $0 \le s \le p - 1$, $y \in p\Zp$, and $x \in \Zp$, set
+\begin{align*}
+  G_s^{[N]}(y, x)
+  &= \left(\frac{4}{3}\right)^s
+     \frac{\Gamma_p^{[N]}\bigl(\frac{1 - py}{4} + s + px\bigr)\,
+           \Gamma_p^{[N]}\bigl(\frac{3 - py}{4} + s + px\bigr)}
+          {\Gamma_p^{[N]}(1 - py + s + px)\,\Gamma_p^{[N]}(1 + s + px)} \\
+  &\qquad\times
+     \frac{\Gamma_p^{[N]}(1 - py)\,\Gamma_p^{[N]}(1)}
+          {\Gamma_p^{[N]}\bigl(\frac{1 - py}{4}\bigr)\,
+           \Gamma_p^{[N]}\bigl(\frac{3 - py}{4}\bigr)}\,
+     \tau^{[N]}\bigl((4/3)^{p-1}, x\bigr), \\
+  \Phi_p^{[N]}(y)
+  &= \chi (-1)^m\,\tau^{[N]}\bigl(\chi (-3)^m, y\bigr)\,
+     \frac{\Gamma_p^{[N]}\bigl(\frac{1 + py}{2}\bigr)^2}
+          {\Gamma_p^{[N]}(1 + py)}.
+\end{align*}
+
+\begin{lemma}[Summand splitting and residue cancellation]\label{lem:morita}
+Let $p > 3$ be prime, $m = (p - 1)/2$, and $K \le \rmgm(N + 1)$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.4em]
+\item Separating $p$-divisible and $p$-coprime Pochhammer factors expresses
+  $u(py, p\ell + s)$ modulo $p^K$ as $u(y, \ell)\,G_s^{[N]}(y, \ell)$ times the
+  threshold factor from the two upper jumps
+  $s_1 < m < s_2$ \textup{(}$\frac{p-1}{4}, \frac{3p-1}{4}$ for
+  $p \equiv 1 \pmod{4}$; $\frac{p-3}{4}, \frac{3p-3}{4}$ for
+  $p \equiv 3 \pmod{4}$\textup{)} and the lower jump $s = p - 1$; at $s = m$
+  this factor is $p(\frac{1 - y}{4} + \ell)$, cancelling the factor $p$ in
+  $py + 2(p\ell + m) + 1 = p(1 + y + 2\ell)$.
+\item One has $\Phi_p^{[N]}(0) \equiv \chi \pmod{p^K}$, and for every
+  $y = 2M + 1 = c p^r$ \textup{(}$r \ge 1$, $c \in \{1, 3\}$\textup{)} with
+  $2 M_p + 1 = p y$, $F(M_p) \equiv \Phi_p^{[N]}(y)\,F(M) \pmod{p^K}$.
+\item Defining the critical numerator
+  \[
+    \cN_p^{[N]}(y, x)
+    = 2(py - px - m)\left(\frac{1 - y}{4} + x\right) G_m^{[N]}(y, x)
+      - 2(y - x)\,\Phi_p^{[N]}(y),
+  \]
+  for every $y \in p\Zp$ and $x_0 = -(1 + y)/2 \in \Zp$ one has
+  $\cN_p^{[N]}(y, x_0) \equiv 0 \pmod{p^K}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(i) follows directly from factoring $((1 - py)/4)_k$, $((3 - py)/4)_k$,
+$(1 - py)_k$, and $(1)_k$ at $k = p\ell + s$ into multiples of $p$ and units
+modulo $p$, together with $(4/3)^{p\ell + s} = (4/3)^s (4/3)^\ell ((4/3)^{p-1})^\ell$.
+For~(ii), at $y = 0$, $\Gamma_p(1/2)^2 = (-1)^{m+1}$ and $\Gamma_p(1) = -1$ give
+$\Phi_p^{[N]}(0) \equiv \chi$; at $y = 2M + 1 = c p^r$, Proposition~\ref{prop:FUW}
+gives $F(M_p)/F(M) = 3^{m y}\binom{2M}{M}/\binom{2 M_p}{M_p}$, which matches
+$\Phi_p^{[N]}(y) \pmod{p^K}$ upon writing $3^{m y} = \chi(-1)^m(\chi(-3)^m)^y$
+and extracting the $p$-coprime factors of $\binom{2 M_p}{M_p}$.
+
+For~(iii), substituting $x_0 = -(1 + y)/2$ yields
+$py - p x_0 - m = \frac{1 + 3py}{2}$,
+$\frac{1 - y}{4} + x_0 = -\frac{1 + 3y}{4}$, $2(y - x_0) = 1 + 3y$, and shifts
+the four Gamma arguments of $G_m^{[N]}(y, x_0)$ to $\frac{1 - 3py}{4}$,
+$\frac{3 - 3py}{4}$, $\frac{1 - 3py}{2}$, and $\frac{1 - py}{2}$. Applying Gauss
+duplication to both
+$\Gamma_p^{[N]}(\frac{1 - 3py}{4})\Gamma_p^{[N]}(\frac{3 - 3py}{4})
+ / \Gamma_p^{[N]}(\frac{1 - 3py}{2})$ and
+$\Gamma_p^{[N]}(1 - py) /
+ \bigl(\Gamma_p^{[N]}(\frac{1 - py}{4})\Gamma_p^{[N]}(\frac{3 - py}{4})\bigr)$
+together with the shift and reflection formulas eliminates all $3py$-dependent
+factors (cancelling $\frac{1 + 3py}{2}$), converts the remaining Gamma factors
+to $\Gamma_p^{[N]}((1 + py)/2)^2 / \Gamma_p^{[N]}(1 + py)$, and combines the
+Teichmueller factors into $\chi(-1)^m \tau^{[N]}(\chi(-3)^m, y)$, matching
+$(1 + 3y)\Phi_p^{[N]}(y)$ modulo $p^K$.
+\end{proof}
+
+\subsection{Three-jet slope algebra, backward division, and proof of Theorem~\ref{thm:main}\textup{(i)}}\label{subsec:alln}
+
+Equip $J = \Q^3 \cong \Q[y]/(y^3)$ with truncated Cauchy multiplication and
+evaluation $\rmev_J((a_0, a_1, a_2), y) = a_0 + a_1 y + a_2 y^2$, writing
+$a \in \cJ_p(e)$ when $a_0, a_1, a_2 \in p^e \Zp$. A jet sequence $P : \N \to J$,
+evaluated via $\rmev_N(P, y, x) = \sum_{j=0}^N \rmev_J(P_j, y) x^j$, has
+\emph{$p$-slope} if $P_j \in \cJ_p(\rmsl(j))$ for all $j \ge 0$. Subadditivity
+of $\rmsl$ preserves $p$-slope under multiplication, representing every
+non-critical summand ($s \ne m$, where $2s + 1$ is a $p$-unit) and the critical
+numerator $\cN_p^{[N+1]}(y, x)$ as $p$-slope sequences accurate modulo
+$p^{\min(3r, \rmsl(N+1))}$ for $y \in p^r \Zp$ ($r \ge 1$) and $x \in \Zp$.
+Dividing the critical numerator jet sequence by $(1, 1, 0) + (2, 0, 0) x$ using
+$(1, 1, 0)^{-1} = (1, -1, 1) \in \cJ_p(0)$ preserves $p$-slope (by monotonicity
+of $\rmsl$), and its scalar remainder vanishes modulo $p^{\min(3r, \rmsl(N+1))}$
+by Lemma~\ref{lem:morita}(iii). Summing over $0 \le s < p$ yields a $p$-slope
+sequence $T$ satisfying
+\begin{equation}\label{eq:contract}
+  \left(\sum_{s=0}^{p-1} f(py, p\ell + s)\right) - \Phi_p^{[N+1]}(y)\,f(y, \ell)
+  \equiv u(y, \ell)\,\rmev_N(T, y, \ell) \pmod{p^K}
+\end{equation}
+whenever $y \in p^r \Zp$ ($r \ge 1$) and
+$K + v_p(1 + y + 2\ell) \le \min(3r, \rmsl(N + 1))$, as well as at $y = 0$
+whenever $K + v_p(1 + 2\ell) \le \rmsl(N + 1)$.
+
+\begin{lemma}[Telescoping hypergeometric operator]\label{lem:op}
+Set $(\cL_y g)(x) = (4x + 1 - y)(4x + 3 - y) g(x + 1) - 12 x(x - y) g(x)$. For
+every $y \in \Q$, $g : \Q \to \Q$, and $L \ge 0$ with $1 - y + k \ne 0$ for all
+$0 \le k < L$,
+\[
+  \sum_{k=0}^{L-1} u(y, k)\,(\cL_y g)(k) = 12 L(L - y)\,u(y, L)\,g(L).
+\]
+Moreover, $\cL_y(x^j) \in \Z[y][x]$ has degree $j + 2$ with leading coefficient
+$4 = 16 - 12$.
+\end{lemma}
+
+\begin{proof}
+Since $u(y, k)(4k + 1 - y)(4k + 3 - y) = 12(k + 1)(k + 1 - y) u(y, k + 1)$, the
+summand equals $\psi(k + 1) - \psi(k)$ with $\psi(k) = 12 k(k - y) u(y, k) g(k)$
+and $\psi(0) = 0$. The leading coefficient of $x^{j+2}$ in $\cL_y(x^j)$ is
+$16 - 12 = 4$.
+\end{proof}
+
+Since $4$ is a $p$-unit for $p > 3$, backward substitution in $J[x]$ from degree
+$N$ down to $2$ decomposes $\rmev_N(T, y, x) = \cL_y(\rmev_N(A, y, x))
++ \rmev_J(h_0, y) + \rmev_J(h_1, y) x$ with $h_0, h_1 \in \cJ_p(0)$ and
+$A_j \in \cJ_p(\rmsl(j + 2))$ for all $j \ge 0$; in particular,
+$A_j \in \cJ_p(3)$ for every $j \ge 1$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}\textup{(i)} and~\ref{thm:main}]
+Fix a prime $p > 3$ and $n \ge 1$, and write $n = p^{e_n} v_n$ and
+$u(0, n) = p^{e_u} v_u$ with $e_n, e_u \ge 0$ and $p$-units $v_n, v_u$. Choose
+\[
+  E = 2 e_n + e_u + 3 \ge 3, \quad R = 2E + 3, \quad
+  K_0 = \max(3R,\, E + 2n), \quad N = 2 K_0,
+\]
+so $\rmsl(N + 1) \ge K_0$, and form $A, h_0, h_1$ at degree $N$.
+
+First, for any $1 \le r \le R$ and valid $c \in \{1, 3\}$, put $y = c p^r$,
+$M = (y - 1)/2$, $M_p = (p y - 1)/2$, and $L = \lfloor M/2\rfloor + 1$. For
+$0 \le \ell < L$, we have $u(y, \ell) \in \Zp$ and
+$0 < 2\ell + 1 \le M + 1 < c p^r$, so $v_p(1 + y + 2\ell) \le r - 1$ and
+$2r + v_p(1 + y + 2\ell) < 3r \le \min(3r, \rmsl(N + 1))$, while $u(y, L) = 0$.
+Summing~\eqref{eq:contract} over $0 \le \ell < L$ at $K = 2r$ and applying
+Lemma~\ref{lem:morita}(ii) (killing the left-hand side) and Lemma~\ref{lem:op}
+(killing the $\cL_y$-sum since $u(y, L) = 0$), then dropping $y^2$-terms modulo
+$p^{2r}$ and rewriting $\ell = (M + 1 + \ell) - (M + 1)$, yields the exact
+hypothesis of Proposition~\ref{prop:vanish}, so
+$h_{00} \equiv h_{10} \equiv 0 \pmod{p^E}$.
+
+Next, for any $1 \le m_0 \le n$, sum~\eqref{eq:contract} at $y = 0$ over
+$0 \le \ell < m_0$ with $K = E$ (valid since
+$E + v_p(1 + 2\ell) \le E + 2n \le \rmsl(N + 1)$). Using $f(0, k) = -t(k)/48^k$,
+$\Phi_p^{[N+1]}(0) \equiv \chi \pmod{p^E}$, $u(0, \ell) \in \Zp$,
+$h_{00} \equiv h_{10} \equiv 0 \pmod{p^E}$, and Lemma~\ref{lem:op}, we obtain
+\[
+  S(p m_0) - \chi S(m_0)
+  \equiv -12 m_0^2 u(0, m_0)\,\rmev_N(A, 0, m_0) \pmod{p^E}.
+\]
+Writing $A_j = (a_{j, 0}, a_{j, 1}, a_{j, 2})$, since $a_{j, 0} \in p^3 \Zp$ for
+all $j \ge 1$, we have $\rmev_N(A, 0, m_0) \equiv a_{0, 0} \pmod{p^3}$. At
+$m_0 = 1$, $S(1) = 0$ and $u(0, 1) = 1/4$ give
+$S(p) \equiv -3 a_{0, 0} \pmod{p^3}$; comparing with
+$S(p) \equiv \frac{5}{12} p^2 B \pmod{p^3}$ from the proof of
+Theorem~\ref{thm:main}(ii) fixes
+$-12\,\rmev_N(A, 0, n) \equiv -12 a_{0, 0} \equiv \frac{5}{3} p^2 B \pmod{p^3}$.
+Multiplying by $n^2 u(0, n) = p^{2 e_n + e_u} v_n^2 v_u$ lifts the modulus to
+$p^{2 e_n + e_u + 3} = p^E$, yielding
+\[
+  S(pn) - \chi S(n)
+  \equiv p^2 n^2 u(0, n)\left(\frac{5}{3}\,B\right)
+  \pmod{p^{2 e_n + e_u + 3}},
+\]
+and dividing by $p^2 n^2 u(0, n) = (pn)^2\binom{4n}{2n}\binom{2n}{n}/48^n$
+proves Theorem~\ref{thm:main}(i). Together with Theorem~\ref{thm:main}(ii), this
+completes the proof of Theorem~\ref{thm:main}.
+\end{proof}
+
+\section{Formal Verification in Lean~4}\label{sec:lean}
+
+The full proof of Theorem~\ref{thm:main} is formalized and mechanically
+verified in Lean~4 (toolchain \texttt{v4.35.0-rc2}) in module
+\leanid{OeisA277860.lean} (7,466~lines, within namespace \leanid{OeisA277860}),
+whose sole imports are
+\texttt{Mathlib.\allowbreak NumberTheory.\allowbreak BernoulliPolynomials} and
+\texttt{Mathlib.\allowbreak NumberTheory.\allowbreak LegendreSymbol.\allowbreak
+QuadraticReciprocity}. Each exported theorem uses only the standard axioms
+\leanid{propext}, \leanid{Classical.choice}, and \leanid{Quot.sound}, without
+unproved assumptions or native reflection. Table~\ref{tab:lean} lists all public declarations
+and key internal milestones with their exact line numbers in
+\leanid{OeisA277860.lean}.
+
+\begin{table}[ht]
+\centering
+\caption{Public definitions, principal internal lemmas, and exported theorems in
+\leanid{OeisA277860.lean}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.44\textwidth}>{\raggedright\arraybackslash}p{0.51\textwidth}@{}}
+\toprule
+Declaration (\texttt{\#L}) & Role and paper reference \\
+\midrule
+\leandecl{t}{26}, \leandecl{a}{29}, \leandecl{S}{32}, \leandecl{QCong}{35} &
+  Public definitions of $t(k)$, $a(n)$, $S(m)$, and $\equiv \pmod{p^e}$ \\
+\leandecl{harm2\_third\_mod\_p}{660}, \leandecl{harm2\_sixth\_mod\_p}{702} &
+  Lemma~\ref{lem:harm}: $H_{\lfloor p/3\rfloor}^{(2)}$ and $H_{\lfloor p/6\rfloor}^{(2)} \pmod{p}$ \\
+\leandecl{harm\_third\_mod\_p2}{816} &
+  Lemma~\ref{lem:harm}: $H_{\lfloor p/3\rfloor} \pmod{p^2}$ via Lehmer sums \\
+\leandecl{q3L2\_one\_add\_omega6\_div3\_re}{1573} &
+  Lemma~\ref{lem:L2w}: $2\,\rmRe\,\fL_2((1 + \zeta_6)/3) \pmod{p}$ \\
+\leandecl{cycU2\_add\_cycV2\_mod\_p}{1994}, \leandecl{cycUH2\_mod\_p}{2232} &
+  Proposition~\ref{prop:cyc}: $U_2 + V_2$ and $U_H \pmod{p}$ \\
+\leandecl{cycU1\_mod\_p2}{2239}, \leandecl{cycV1\_mod\_p2}{2251} &
+  Proposition~\ref{prop:cyc}: $U_1$ and $V_1 \pmod{p^2}$ \\
+\leandecl{sumV6\_mod\_p3}{2718}, \leandecl{sumS\_eq\_wz}{3137} &
+  Lemma~\ref{lem:V6} and Proposition~\ref{prop:wz}: WZ split and $V_6(p)$ \\
+\leandecl{wzA\_mod\_p3}{3889}, \leandecl{sumS\_prime\_mod\_p3}{3937} &
+  Proposition~\ref{prop:Ap}: $\cA(p)$ and $S(p) \pmod{p^3}$ \\
+\leandecl{sumF\_eq}{4253}, \leandecl{sumU\_eq}{4268}, \leandecl{sumW\_eq}{4280} &
+  Proposition~\ref{prop:FUW}: closed forms for $F(M), U(M), W(M)$ \\
+\leandecl{sumUW\_val}{4421}, \leandecl{sumUW\_ratio\_mod\_p}{4567} &
+  Lemma~\ref{lem:UW}: $p$-adic valuations and ratio $u_3 \equiv 2 u_1$ \\
+\leandecl{sumUW\_vanish}{4729} &
+  Proposition~\ref{prop:vanish}: vanishing of $h_{00}, h_{10} \pmod{p^E}$ \\
+\leandecl{gammaP\_fdiff\_qcong}{5169}, \leandecl{morita\_residue\_zero}{6551} &
+  Section~\ref{subsec:mahler} and Lemma~\ref{lem:morita}(iii): Mahler and residue \\
+\leandecl{jpH\_div\_props}{6745}, \leandecl{op\_telescope}{7191} &
+  Section~\ref{subsec:alln} and Lemma~\ref{lem:op}: three-jet pole and $\cL_y$ \\
+\leandecl{oeis\_a277860\_series}{7332} &
+  Exported Theorem~\ref{thm:main}(i): all-$n$ supercongruence $\pmod{p}$ \\
+\leandecl{oeis\_a277860\_prime}{7451} &
+  Exported Theorem~\ref{thm:main}(ii): $a(p) \equiv \frac{5}{12} p^2 B_{p-2}(1/3) \pmod{p^3}$ \\
+\leandecl{oeis\_a277860}{7456} &
+  Exported Theorem~\ref{thm:main}: full conjunction for OEIS A277860 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{Dwork1969}
+B.~Dwork, \emph{$p$-adic cycles}, Publ. Math. Inst. Hautes Etudes Sci.
+\textbf{37} (1969), 27--115, \url{https://doi.org/10.1007/BF02684886}.
+
+\bibitem{GuoZudilin2019}
+V.~J.~W.~Guo and W.~Zudilin, \emph{A $q$-microscope for supercongruences}, Adv.
+Math. \textbf{346} (2019), 329--358,
+\url{https://doi.org/10.1016/j.aim.2019.02.008}.
+
+\bibitem{Lehmer1938}
+E.~Lehmer, \emph{On congruences involving Bernoulli numbers and the quotients of
+Fermat and Wilson}, Ann. of Math. (2) \textbf{39} (1938), no.~2, 350--360,
+\url{https://doi.org/10.2307/1968791}.
+
+\bibitem{Mahler1958}
+K.~Mahler, \emph{An interpolation series for continuous functions of a $p$-adic
+variable}, J. Reine Angew. Math. \textbf{199} (1958), 23--34,
+\url{https://doi.org/10.1515/crll.1958.199.23}.
+
+\bibitem{MattareiTauraso2013}
+S.~Mattarei and R.~Tauraso, \emph{Congruences for central binomial sums and
+finite polylogarithms}, J. Number Theory \textbf{133} (2013), no.~1, 131--157,
+\url{https://doi.org/10.1016/j.jnt.2012.05.036}.
+
+\bibitem{Morita1975}
+Y.~Morita, \emph{A $p$-adic analogue of the $\Gamma$-function}, J. Fac. Sci.
+Univ. Tokyo Sect. IA Math. \textbf{22} (1975), no.~2, 255--266.
+
+\bibitem{PWZ1996}
+M.~Petkovsek, H.~S.~Wilf, and D.~Zeilberger, \emph{$A = B$}, A K Peters, Ltd.,
+Wellesley, MA, 1996.
+
+\bibitem{ZHSun2000}
+Z.-H.~Sun, \emph{Congruences concerning Bernoulli numbers and Bernoulli
+polynomials}, Discrete Appl. Math. \textbf{105} (2000), no.~1--3, 193--223,
+\url{https://doi.org/10.1016/S0166-218X(00)00184-0}.
+
+\bibitem{ZHSun2014}
+Z.-H.~Sun, \emph{Generalized Legendre polynomials and related supercongruences},
+J. Number Theory \textbf{143} (2014), 293--319,
+\url{https://doi.org/10.1016/j.jnt.2014.04.012}.
+
+\bibitem{ZWSun2011}
+Zhi-Wei Sun, \emph{Super congruences and Euler numbers}, Sci. China Math.
+\textbf{54} (2011), no.~12, 2509--2535,
+\url{https://doi.org/10.1007/s11425-011-4302-x}.
+
+\bibitem{ZWSunA277860}
+Zhi-Wei Sun, \emph{Sequence A277860 in The On-Line Encyclopedia of Integer
+Sequences}, proposed November~2, 2016 (revision~19, November~5, 2025), OEIS
+Foundation Inc., \url{https://oeis.org/A277860}.
+
+\bibitem{ZWSun2019}
+Zhi-Wei Sun, \emph{Open conjectures on congruences}, Nanjing Univ. J. Math.
+Biquarterly \textbf{36} (2019), no.~1, 1--99,
+\url{https://arxiv.org/abs/0911.5665}.
+
+\bibitem{WangSun2022}
+C.~Wang and Zhi-Wei Sun, \emph{Proof of some conjectural hypergeometric
+supercongruences via curious identities}, J. Math. Anal. Appl. \textbf{505}
+(2022), no.~1, Article~125575,
+\url{https://doi.org/10.1016/j.jmaa.2021.125575}.
+
+\end{thebibliography}
+
+\end{document}
