@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Unconditional Proof of Zhi-Wei Sun's Supercongruence Conjectures for OEIS A277860"
+  description: >-
+    Lean 4 formalization and companion AMS paper (paper/oeis_a277860.tex)
+    proving both open p-adic supercongruence conjectures posed by Zhi-Wei Sun in
+    OEIS entry A277860 (November 2, 2016; also Conjecture 17 of Zhi-Wei Sun,
+    Nanjing Univ. J. Math. Biquarterly 36 (2019), no. 1, 1-99, and open
+    equation (1.3) of C. Wang and Zhi-Wei Sun, J. Math. Anal. Appl. 505 (2022),
+    no. 1, Article 125575) for a(n) = sum_{k=0..n-1} C(4k, 2k+1) C(2k, k) 48^(n-1-k)
+    and S(m) = sum_{k=0..m-1} C(4k, 2k+1) C(2k, k) / 48^k. Importing only
+    Mathlib.NumberTheory.BernoulliPolynomials and
+    Mathlib.NumberTheory.LegendreSymbol.QuadraticReciprocity, proves for every
+    prime p > 3 and every integer n >= 1 (including arbitrary powers of p
+    dividing n) that (S(pn) - (p/3) S(n)) * 48^n / ((pn)^2 C(4n, 2n) C(2n, n))
+    is congruent to (5/3) B_{p-2}(1/3) modulo p, and that a(p) is congruent to
+    (5/12) p^2 B_{p-2}(1/3) modulo p^3, via finite polylogarithms over
+    Q(sqrt(-3)), a closed cyclotomic harmonic system, a rational
+    Wilf-Zeilberger decomposition, and a rational Morita p-adic Gamma three-jet
+    contraction with deformed Zeilberger remainder elimination.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11A07", "11B65", "11B68", "33C20"]
+
+sources:
+  - title: "Unconditional Proof of Zhi-Wei Sun's Supercongruence Conjectures for OEIS A277860"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a277860.tex"
+    relationship: "other"
+    note: "Original proof of both the all-n Dwork-type supercongruence modulo p and the prime-index modulus-p^3 supercongruence for OEIS A277860 via finite polylogarithms over Q(sqrt(-3)), rational Wilf-Zeilberger telescoping, and rational Morita p-adic Gamma three-jet contraction; formalized in OeisA277860.lean with paper/oeis_a277860.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Sequence A277860: a(n) = Sum_{k=0..n-1} binomial(4k, 2k+1)*binomial(2k, k)*48^(n-1-k)"
+    authors:
+      - "Zhi-Wei Sun"
+    type: "website"
+    location: "https://oeis.org/A277860"
+    relationship: "background"
+    note: "Source OEIS entry A277860 (proposed November 2, 2016; revision 19, November 5, 2025; offset 1), stating both open supercongruences connecting S(pn) - (p/3) S(n) and a(p) to B_{p-2}(1/3) for primes p > 3 (also Conjecture 17 of Zhi-Wei Sun 2019 and open equation (1.3) of C. Wang and Zhi-Wei Sun 2022, doi:10.1016/j.jmaa.2021.125575)."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete proof over two Mathlib imports of all three exported theorems in
+    namespace OeisA277860: (1) oeis_a277860_series proving the all-n
+    supercongruence modulo p for every prime p > 3 and integer n >= 1;
+    (2) oeis_a277860_prime proving a(p) == (5/12) p^2 B_{p-2}(1/3) (mod p^3) for
+    every prime p > 3; and (3) oeis_a277860 proving the full conjunction.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent kernel and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 3 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from OEIS entry A277860 (November 2, 2016); formalized directly over two Mathlib imports without sorry, decide, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the proof, formalized OeisA277860.lean, and prepared paper/oeis_a277860.tex."
+
+fidelity:
+  divergences: >-
+    None. t, a, S, and QCong formalize the exact OEIS A277860 definitions and
+    p-local rational congruence modulo p^e (x - y = p^e u / v with u, v in Z
+    and p not dividing v); legendreSym 3 (p : Z) equals the Legendre symbol
+    (p/3) in Mathlib's argument order; (Polynomial.bernoulli (p - 2)).eval (1/3)
+    evaluates the degree-(p-2) Bernoulli polynomial at 1/3; no coprimality
+    restriction on p and n is assumed; and all 16 published OEIS A277860 terms
+    match a(1..16) verbatim.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel, leanchecker, and comparator across all three exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity check against OEIS A277860, and programmatic declaration-level alignment check against paper/oeis_a277860.tex."
+
+alignment:
+  namespace: "OeisA277860"
+  statements:
+    - source: "Theorem 1.1(i) (paper/oeis_a277860.tex); all-n Dwork-type supercongruence modulo p for OEIS A277860"
+      lean: "OeisA277860.oeis_a277860_series"
+      module: "OeisA277860"
+      status: "proved"
+      note: "Proves QCong ((S (p * n) - (p/3) * S n) * 48^n / ((pn)^2 * C(4n, 2n) * C(2n, n))) ((5/3) * B_{p-2}(1/3)) p 1 for every prime p > 3 and positive integer n."
+    - source: "Theorem 1.1(ii) (paper/oeis_a277860.tex); prime-index modulus-p^3 supercongruence for OEIS A277860"
+      lean: "OeisA277860.oeis_a277860_prime"
+      module: "OeisA277860"
+      status: "proved"
+      note: "Proves QCong (a p) ((5/12) * p^2 * B_{p-2}(1/3)) p 3 for every prime p > 3."
+    - source: "Theorem 1.1 (paper/oeis_a277860.tex); full conjunction of Zhi-Wei Sun's supercongruence conjectures for OEIS A277860"
+      lean: "OeisA277860.oeis_a277860"
+      module: "OeisA277860"
+      status: "proved"
+      note: "Combines oeis_a277860_series and oeis_a277860_prime into the complete conjunction of both OEIS A277860 supercongruence conjectures."
